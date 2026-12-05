@@ -12,7 +12,7 @@ pipeline {
             steps {
                 // Install Go and build the project
                 bat 'go version'
-                bat 'go build -o main main.go'
+                bat 'go build -o main.exe main.go'
             }
         }
         stage('Run') {

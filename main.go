@@ -7,8 +7,8 @@ func main() {
 
 	x, y := 0, 1
 
-	fmt.Println("fib series is")
-	for i := 0; i < 10; i++ {
+	fmt.Println("fibonacci series is")
+	for i := 0; i < 15; i++ {
 
 		fmt.Print(x, " ")
 		x, y = y, x+y

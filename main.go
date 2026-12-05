@@ -3,7 +3,7 @@ package main
 import "fmt"
 
 func main() {
-	fmt.Printf("I am in main function")
+	fmt.Printf("I am in main function\n")
 
 	x, y := 0, 1
 

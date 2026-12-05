@@ -11,14 +11,14 @@ pipeline {
         stage('Build') {
             steps {
                 // Install Go and build the project
-                sh 'go version'
-                sh 'go build -o main main.go'
+                bat 'go version'
+                bat 'go build -o main main.go'
             }
         }
         stage('Run') {
             steps {
                 // Run the built Go application
-                sh './main'
+                bat './main'
             }
         }
     }

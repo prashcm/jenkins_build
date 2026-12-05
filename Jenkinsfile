@@ -18,7 +18,7 @@ pipeline {
         stage('Run') {
             steps {
                 // Run the built Go application
-                bat './main'
+                bat 'main.exe'
             }
         }
     }

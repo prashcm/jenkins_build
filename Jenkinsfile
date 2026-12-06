@@ -14,7 +14,7 @@ pipeline {
         }
         stage('Build') {
             when{
-                expression params.executebuild
+                expression { params.executebuild }
             }
             steps {
                 // Install Go and build the project

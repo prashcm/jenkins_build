@@ -1,33 +1,62 @@
 pipeline {
     agent any
 
-    parameters{
-        choice(name: 'version', choices: ['1.0.0','1.1.0','1.2.0'],description:'')
-        booleanParam(name : "executebuild", defaultValue: true, description:'')
+    environment {
+        IMAGE  = 'prashanthcm/myapp'
+        TAG    = "${env.GIT_COMMIT.take(7)}"
     }
+
     stages {
-        stage('Checkout') {
+        stage('Build and test') {
             steps {
-                // Checkout the code from the repository
-                checkout scm
-            }
-        }
-        stage('Build') {
-            when{
-                expression { params.executebuild }
-            }
-            steps {
-                // Install Go and build the project
-                bat 'echo Version is %version%'
                 bat 'go version'
-                bat 'go build -o main.exe main.go'
+                bat 'go build -o main.exe .'
+                bat 'go vet ./...'
             }
         }
-        stage('Run') {
+
+        stage('Build image') {
             steps {
-                // Run the built Go application
-                bat 'main.exe'
+                bat 'docker version'
+                bat 'docker build -t %IMAGE%:%TAG% .'
             }
         }
+
+        stage('Push image') {
+            when { branch 'main' }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DH_USER', passwordVariable: 'DH_PASS')]) {
+                    powershell '''
+                        $env:DH_PASS | docker login -u $env:DH_USER --password-stdin
+                        docker push "$($env:IMAGE):$($env:TAG)"
+                    '''
+                }
+            }
+        }
+
+        stage('Update config repo') {
+            when { branch 'main' }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'github-pat',
+                        usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
+                    powershell '''
+                        if (Test-Path config) { Remove-Item -Recurse -Force config }
+                        git clone "https://$($env:GH_USER):$($env:GH_TOKEN)@github.com/prashcm/jenkins-gitops-config.git" config
+                        Set-Location config
+                        $f = "apps/myapp/deployment.yaml"
+                        (Get-Content $f) -replace "image:\\s*prashanthcm/myapp:.*", "image: $($env:IMAGE):$($env:TAG)" | Set-Content $f
+                        git config user.email "jenkins@local"
+                        git config user.name "jenkins"
+                        git commit -am "Deploy myapp $($env:TAG)"
+                        git push
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        always { bat 'docker logout' }
     }
 }

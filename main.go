@@ -1,19 +1,17 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"log"
+	"net/http"
+)
+
+const version = "v1"
 
 func main() {
-	fmt.Printf("I am in main function\n")
-
-	x, y := 0, 1
-
-	fmt.Println("fibonacci series is")
-	for i := 0; i < 15; i++ {
-
-		fmt.Print(x, " ")
-		x, y = y, x+y
-
-	}
-
-	return
+	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, "Hello from my Go app, version %s\n", version)
+	})
+	log.Println("listening on :8080")
+	log.Fatal(http.ListenAndServe(":8080", nil))
 }

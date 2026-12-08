@@ -21,23 +21,21 @@ pipeline {
                 bat 'docker build -t %IMAGE%:%TAG% .'
             }
         }
-
         stage('Push image') {
             when { branch 'main' }
             steps {
-             withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
-                usernameVariable: 'DH_USER', passwordVariable: 'DH_PASS')]) {
-                powershell '''
-                $ErrorActionPreference = "Stop"
-                $env:DH_PASS | docker login -u $env:DH_USER --password-stdin
-                if ($LASTEXITCODE -ne 0) { throw "docker login failed" }
-                docker push "$($env:IMAGE):$($env:TAG)"
-                if ($LASTEXITCODE -ne 0) { throw "docker push failed" }
-               '''
-               }
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DH_USER', passwordVariable: 'DH_PASS')]) {
+                    bat '''
+                        echo %DH_PASS%| docker login -u %DH_USER% --password-stdin
+                        if errorlevel 1 exit /b 1
+                        docker push %IMAGE%:%TAG%
+                        if errorlevel 1 exit /b 1
+                    '''
+                }
             }
         }
-        
+
         stage('Update config repo') {
             when { branch 'main' }
             steps {
